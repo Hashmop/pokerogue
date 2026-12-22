@@ -1,6 +1,7 @@
 import { allMoves } from "#data/data-lists";
 import { AbilityId } from "#enums/ability-id";
 import { BattlerIndex } from "#enums/battler-index";
+import { BattlerTagType } from "#enums/battler-tag-type";
 import { MoveId } from "#enums/move-id";
 import { MoveResult } from "#enums/move-result";
 import { MoveUseMode } from "#enums/move-use-mode";
@@ -230,6 +231,32 @@ describe("Moves - Protect", () => {
 
     expect(aggron).not.toHaveFullHp();
     expect(aggron).toHaveStatusEffect(StatusEffect.NONE); // check that protect actually worked
+  });
+
+  it.each([
+    { name: "Mean Look", move: MoveId.MEAN_LOOK },
+    { name: "Block", move: MoveId.BLOCK },
+  ])("should not prevent $name from trapping the user", async ({ move }) => {
+    game.override.ability(AbilityId.BALL_FETCH).enemyMoveset(move);
+    await game.classicMode.startBattle(SpeciesId.FEEBAS);
+
+    game.move.use(MoveId.PROTECT);
+    await game.toEndOfTurn();
+
+    const player = game.field.getPlayerPokemon();
+    expect(player).toHaveUsedMove({ move: MoveId.PROTECT, result: MoveResult.SUCCESS });
+    expect(player).toHaveBattlerTag(BattlerTagType.TRAPPED);
+  });
+
+  it("should prevent Spider Web from trapping the user", async () => {
+    game.override.ability(AbilityId.BALL_FETCH).enemyMoveset(MoveId.SPIDER_WEB);
+    await game.classicMode.startBattle(SpeciesId.FEEBAS);
+
+    game.move.use(MoveId.PROTECT);
+    await game.toEndOfTurn();
+
+    expect(game.field.getEnemyPokemon()).toHaveUsedMove(MoveId.SPIDER_WEB);
+    expect(game.field.getPlayerPokemon()).not.toHaveBattlerTag(BattlerTagType.TRAPPED);
   });
 
   it("should block status moves", async () => {

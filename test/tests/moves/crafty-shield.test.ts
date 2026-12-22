@@ -102,6 +102,21 @@ describe("Moves - Crafty Shield", () => {
     expect(dusknoir2).toHaveFullHp();
   });
 
+  it("should prevent Mean Look and Block from trapping the user and its ally", async () => {
+    game.override.ability(AbilityId.BALL_FETCH).enemyMoveset([MoveId.MEAN_LOOK, MoveId.BLOCK]);
+    await game.classicMode.startBattle(SpeciesId.CHARIZARD, SpeciesId.BLASTOISE);
+    const [charizard, blastoise] = game.scene.getPlayerField();
+
+    game.move.use(MoveId.CRAFTY_SHIELD, BattlerIndex.PLAYER);
+    game.move.use(MoveId.SPLASH, BattlerIndex.PLAYER_2);
+    await game.move.forceEnemyMove(MoveId.MEAN_LOOK, BattlerIndex.PLAYER);
+    await game.move.forceEnemyMove(MoveId.BLOCK, BattlerIndex.PLAYER_2);
+    await game.toEndOfTurn();
+
+    expect(charizard).not.toHaveBattlerTag(BattlerTagType.TRAPPED);
+    expect(blastoise).not.toHaveBattlerTag(BattlerTagType.TRAPPED);
+  });
+
   it("should not block allies' self or ally-targeted moves", async () => {
     await game.classicMode.startBattle(SpeciesId.CHARIZARD, SpeciesId.BLASTOISE);
 
